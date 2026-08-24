@@ -1,0 +1,232 @@
+{{> partials/header title=read.record_id activeReads=true}}
+<p><a href="/ui/reads">{{{icon "chevron-left"}}} Back to reads</a></p>
+
+<div class="detail-heading">
+  <h1>Read <span class="mono">{{read.record_id}}</span></h1>
+  <div class="detail-badges">
+    <span class="badge status-{{verdictStatus read.verdict}}">{{{icon (verdictIcon read.verdict)}}} {{read.verdict}}</span>
+    {{#unless (eq read.capture_status "FINAL")}}
+    <span class="badge status-{{captureStatusStatus read.capture_status}}">
+      {{{icon (captureStatusIcon read.capture_status)}}} {{read.capture_status}}
+    </span>
+    {{/unless}}
+    {{#if read.final_mismatch}}
+    <span class="badge status-warning">{{{icon "alert-triangle"}}} device/backend mismatch</span>
+    {{/if}}
+  </div>
+</div>
+
+{{#if hasSession}}
+<div class="panel">
+  <h2>{{{icon "layers"}}} Capture session</h2>
+  <p class="muted">
+    The technician took <strong>{{attemptCount}}</strong> photos of this meter before moving on.
+    Every attempt is shown below with its own photo, coordinates and AI confidences — the
+    discarded ones are the record of why the earlier shots didn't work.
+  </p>
+  <div class="attempt-grid">
+    {{#each sessionAttempts}}
+    <figure class="attempt-card{{#if isCurrent}} attempt-current{{/if}}">
+      <a href="/api/v1/dashboard/reads/{{record_id}}/image/raw" target="_blank" rel="noopener">
+        <img src="/api/v1/dashboard/reads/{{record_id}}/image/raw" alt="capture attempt {{capture_attempt}}" loading="lazy" />
+      </a>
+      <figcaption>
+        <div class="attempt-head">
+          <span class="mono">#{{capture_attempt}}</span>
+          <span class="badge status-{{captureStatusStatus capture_status}}">
+            {{{icon (captureStatusIcon capture_status)}}} {{capture_status}}
+          </span>
+          <span class="badge status-{{verdictStatus verdict}}">{{{icon (verdictIcon verdict)}}} {{verdict}}</span>
+        </div>
+
+        {{#if discard_reason}}
+        <div class="attempt-row"><span class="k">Why discarded</span><span class="v">{{discard_reason}}</span></div>
+        {{/if}}
+        <div class="attempt-row"><span class="k">Captured</span><span class="v">{{formatDate captured_at}}</span></div>
+
+        {{#if gis.hasFix}}
+        <div class="attempt-row"><span class="k">Longitude (x)</span><span class="v mono">{{gis.longitude}}</span></div>
+        <div class="attempt-row"><span class="k">Latitude (y)</span><span class="v mono">{{gis.latitude}}</span></div>
+        {{#if gis.accuracy}}
+        <div class="attempt-row"><span class="k">Accuracy</span><span class="v mono">{{gis.accuracy}} m</span></div>
+        {{/if}}
+        {{else}}
+        <div class="attempt-row"><span class="k">Location</span><span class="v muted">no GPS fix</span></div>
+        {{/if}}
+
+        {{#if confidences.length}}
+        <div class="attempt-conf">
+          {{#each confidences}}
+          <div class="meter-item">
+            <div class="meter-label">
+              <span>{{label}}</span>
+              <span class="meter-pct">{{pct value}}%</span>
+            </div>
+            <svg class="meter-track-svg" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{label}} confidence: {{pct value}}%">
+              <rect class="meter-track-bg" x="0" y="0" width="100" height="10" rx="5"></rect>
+              <rect class="meter-fill-svg status-{{confidenceStatus value}}" x="0" y="0" width="{{pct value}}" height="10" rx="5"></rect>
+            </svg>
+          </div>
+          {{/each}}
+        </div>
+        {{else}}
+        <div class="attempt-row"><span class="k">AI confidence</span><span class="v muted">not reported</span></div>
+        {{/if}}
+
+        {{#unless isCurrent}}
+        <a class="row-link" href="/ui/reads/{{record_id}}">Open this attempt {{{icon "chevron-right"}}}</a>
+        {{/unless}}
+      </figcaption>
+    </figure>
+    {{/each}}
+  </div>
+</div>
+{{/if}}
+
+<div class="panel">
+  <div class="images">
+    <figure>
+      <a href="/api/v1/dashboard/reads/{{read.record_id}}/image/raw" target="_blank" rel="noopener">
+        <img src="/api/v1/dashboard/reads/{{read.record_id}}/image/raw" alt="raw meter image" />
+      </a>
+      <figcaption>Raw <span class="muted">(click to open full size)</span></figcaption>
+    </figure>
+    {{#if read.image_path_ann}}
+    <figure>
+      <a href="/api/v1/dashboard/reads/{{read.record_id}}/image/ann" target="_blank" rel="noopener">
+        <img src="/api/v1/dashboard/reads/{{read.record_id}}/image/ann" alt="annotated meter image" />
+      </a>
+      <figcaption>Annotated <span class="muted">(click to open full size)</span></figcaption>
+    </figure>
+    {{else}}
+    <div class="empty-state">{{{icon "camera"}}} No annotated image for this read.</div>
+    {{/if}}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Read comparison</h2>
+  {{#if read.final_mismatch}}
+  <p class="callout callout-warning">
+    {{{icon "alert-triangle"}}}
+    <span>The device-sent final value disagreed with the backend's own derivation. The device's value was kept; this is flagged here for audit only.</span>
+  </p>
+  {{/if}}
+  <div class="table-scroll">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Raw AI</th>
+          <th>Human correction</th>
+          <th>Final (stored)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="row-label">Read</td>
+          <td>{{orDash aiReadDisplay}}</td>
+          <td>{{orDash read.human_correction_read}}</td>
+          <td class="final-value">{{orDash read.final_correction_read}}</td>
+        </tr>
+        <tr>
+          <td class="row-label">Serial number</td>
+          <td>{{orDash read.ai_serial_number}}</td>
+          <td>{{orDash read.human_correction_sn}}</td>
+          <td class="final-value">{{orDash read.final_correction_sn}}</td>
+        </tr>
+        <tr>
+          <td class="row-label">Brand</td>
+          <td>{{orDash read.ai_brandname}}</td>
+          <td>{{orDash read.human_correction_brand}}</td>
+          <td class="final-value">{{orDash read.final_correction_brand}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subhead">AI confidence</h3>
+  {{#if confidences.length}}
+  {{#each confidences}}
+  <div class="meter-item">
+    <div class="meter-label">
+      <span>{{label}}</span>
+      <span class="meter-pct">{{pct value}}%</span>
+    </div>
+    <svg class="meter-track-svg" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{label}} confidence: {{pct value}}%">
+      <rect class="meter-track-bg" x="0" y="0" width="100" height="10" rx="5"></rect>
+      <rect class="meter-fill-svg status-{{confidenceStatus value}}" x="0" y="0" width="{{pct value}}" height="10" rx="5"></rect>
+    </svg>
+  </div>
+  {{/each}}
+  {{else}}
+  <p class="muted">No AI confidence reported for this capture.</p>
+  {{/if}}
+</div>
+
+{{#if read.rejection_reasons}}
+<div class="panel">
+  <p class="callout callout-critical">
+    {{{icon "x-circle"}}}
+    <span>
+      <strong>Rejected — reason{{#if (eq read.rejection_reasons.length 1)}}{{else}}s{{/if}}:</strong>
+      <span class="badge-row">
+        {{#each read.rejection_reasons}}
+        <span class="badge status-critical">{{this}}</span>
+        {{/each}}
+      </span>
+    </span>
+  </p>
+</div>
+{{/if}}
+{{!-- Legacy single-value fields: only ever set on rows ingested before the app
+      switched to rejection_reasons (array). Shown as a fallback for old data. --}}
+{{#if read.rejection_reason}}
+<div class="panel">
+  <p class="callout callout-critical">{{{icon "x-circle"}}} <span><strong>Rejected:</strong> {{read.rejection_reason}}</span></p>
+</div>
+{{/if}}
+{{#if read.human_bypass_reason}}
+<div class="panel">
+  <p class="callout callout-serious">{{{icon "alert-octagon"}}} <span><strong>Human bypass:</strong> {{read.human_bypass_reason}}</span></p>
+</div>
+{{/if}}
+
+<div class="panel">
+  <div class="detail-grid">
+    <h3>Identity</h3>
+    <div><div class="k">Task ID</div><div class="v">{{orDash read.task_id}}</div></div>
+    <div><div class="k">Task type</div><div class="v">{{orDash read.task_type}}</div></div>
+    <div><div class="k">Account</div><div class="v">{{orDash read.account_id}}</div></div>
+    <div><div class="k">Device</div><div class="v">{{read.device_id}}</div></div>
+    <div><div class="k">Technician</div><div class="v">{{orDash read.technician_id}}</div></div>
+
+    <h3>Location</h3>
+    {{#if gis.hasFix}}
+    <div><div class="k">Longitude (x)</div><div class="v mono">{{gis.longitude}}</div></div>
+    <div><div class="k">Latitude (y)</div><div class="v mono">{{gis.latitude}}</div></div>
+    <div><div class="k">Accuracy</div><div class="v mono">{{#if gis.accuracy}}{{gis.accuracy}} m{{else}}—{{/if}}</div></div>
+    <div><div class="k">lat, lng</div><div class="v mono small">{{gis.latLngPair}}</div></div>
+    {{else}}
+    <div><div class="k">Coordinates</div><div class="v muted">No GPS fix was available at capture time.</div></div>
+    {{/if}}
+
+    <h3>Capture session</h3>
+    <div><div class="k">Session ID</div><div class="v mono small">{{orDash read.capture_session_id}}</div></div>
+    <div><div class="k">Attempt</div><div class="v">#{{read.capture_attempt}}{{#if hasSession}} of {{attemptCount}}{{/if}}</div></div>
+    <div><div class="k">Outcome</div><div class="v">{{read.capture_status}}</div></div>
+    <div><div class="k">Why discarded</div><div class="v">{{orDash read.discard_reason}}</div></div>
+
+    <h3>Sync / provenance</h3>
+    <div><div class="k">Captured at</div><div class="v">{{formatDate read.captured_at}}</div></div>
+    <div><div class="k">Sync status</div><div class="v">{{read.sync_status}}</div></div>
+    <div><div class="k">Synced at</div><div class="v">{{formatDate read.sync_at}}</div></div>
+    <div><div class="k">Ingested at</div><div class="v">{{formatDate read.ingested_at}}</div></div>
+    <div><div class="k">Image path (raw)</div><div class="v mono small">{{read.image_path_raw}}</div></div>
+    {{#if read.image_path_ann}}
+    <div><div class="k">Image path (annotated)</div><div class="v mono small">{{read.image_path_ann}}</div></div>
+    {{/if}}
+  </div>
+</div>
+
+{{> partials/footer}}

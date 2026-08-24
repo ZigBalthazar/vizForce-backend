@@ -1,0 +1,73 @@
+{{> partials/header title="Reads" activeReads=true}}
+<div class="page-header">
+  <div>
+    <h1>Reads</h1>
+    <p class="range-hint">Showing <strong>{{filters.date_field}}</strong> from <strong>{{filters.fromInput}}</strong> to <strong>{{filters.toInput}}</strong>.</p>
+  </div>
+</div>
+
+<div class="panel">
+  {{> partials/filters filters=filters action="/ui/reads" showVerdict=true exportHref=exportHref}}
+</div>
+
+<div class="panel">
+  {{#if hasItems}}
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Record</th>
+          <th>Verdict</th>
+          <th>Attempt</th>
+          <th>Final read</th>
+          <th>Device</th>
+          <th>Technician</th>
+          <th>Captured</th>
+          <th>Mismatch</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each items}}
+        <tr>
+          <td><a class="row-link mono" href="/ui/reads/{{record_id}}" title="{{record_id}}">{{shortId record_id}}</a></td>
+          <td>
+            <span class="badge status-{{verdictStatus verdict}}">{{{icon (verdictIcon verdict)}}} {{verdict}}</span>
+          </td>
+          <td>
+            {{!-- FINAL is the default view, so only the discarded attempts are worth badging. --}}
+            {{#if (eq capture_status "FINAL")}}
+            <span class="mono">#{{capture_attempt}}</span>
+            {{else}}
+            <span class="badge status-{{captureStatusStatus capture_status}}" title="{{orDash discard_reason}}">
+              {{{icon (captureStatusIcon capture_status)}}} #{{capture_attempt}} {{capture_status}}
+            </span>
+            {{/if}}
+          </td>
+          <td>{{orDash final_correction_read}}</td>
+          <td>{{device_id}}</td>
+          <td>{{orDash technician_id}}</td>
+          <td>{{formatDate captured_at}}</td>
+          <td>
+            {{#if final_mismatch}}
+            <span class="badge status-warning">{{{icon "alert-triangle"}}} yes</span>
+            {{else}}
+            <span class="muted">—</span>
+            {{/if}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <a class="{{#unless hasPrev}}disabled{{/unless}}" href="{{prevHref}}">{{{icon "chevron-left"}}} Prev</a>
+    <span>Page {{page}} of {{pages}} · {{total}} total</span>
+    <a class="{{#unless hasNext}}disabled{{/unless}}" href="{{nextHref}}">Next {{{icon "chevron-right"}}}</a>
+  </div>
+  {{else}}
+  <div class="empty-state">{{{icon "inbox"}}} No reads match these filters.</div>
+  {{/if}}
+</div>
+
+{{> partials/footer}}

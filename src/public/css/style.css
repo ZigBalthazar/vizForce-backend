@@ -1,0 +1,853 @@
+/* ============================================================
+   Design tokens — validated categorical/status palette.
+   Light values + dark overrides via prefers-color-scheme.
+   See dataviz skill: references/palette.md for the source values
+   and scripts/validate_palette.js for the CVD/contrast checks
+   these were validated against before use.
+   ============================================================ */
+:root {
+  color-scheme: light;
+
+  --surface: #fcfcfb;
+  --surface-raised: #ffffff;
+  --page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --border: rgba(11, 11, 11, 0.10);
+  --gridline: #e1e0d9;
+  --baseline: #c3c2b7;
+
+  /* status — fixed meaning, never reused for series identity */
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+  /* text-safe variants (the raw status hues above are marks/fills, not
+     all of them clear AA as small text on light — see palette.md) */
+  --status-good-text: #006300;
+  --status-warning-text: #92400e;
+  --status-serious-text: #9a3412;
+  --status-critical-text: #d03b3b;
+
+  /* categorical — fixed hue order, never cycled/reassigned */
+  --cat-1: #2a78d6; /* blue */
+  --cat-2: #eb6834; /* orange */
+  --cat-3: #1baf7a; /* aqua */
+  --cat-4: #eda100; /* yellow */
+  --cat-5: #e87ba4; /* magenta */
+  --cat-6: #008300; /* green */
+  --cat-7: #4a3aa7; /* violet */
+  --cat-8: #e34948; /* red */
+
+  --accent: var(--cat-1);
+
+  --shadow-sm: 0 1px 2px rgba(11, 11, 11, 0.05), 0 1px 1px rgba(11, 11, 11, 0.04);
+  --shadow-md: 0 8px 24px rgba(11, 11, 11, 0.08);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --surface: #1a1a19;
+    --surface-raised: #202120;
+    --page: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --border: rgba(255, 255, 255, 0.10);
+    --gridline: #2c2c2a;
+    --baseline: #383835;
+
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #e66767;
+    --status-good-text: #0ca30c;
+    --status-warning-text: #fab219;
+    --status-serious-text: #ec835a;
+    --status-critical-text: #e66767;
+
+    --cat-1: #3987e5;
+    --cat-2: #d95926;
+    --cat-3: #199e70;
+    --cat-4: #c98500;
+    --cat-5: #d55181;
+    --cat-6: #008300;
+    --cat-7: #9085e9;
+    --cat-8: #e66767;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+h1, h2, h3 { font-weight: 650; letter-spacing: -0.01em; }
+h1 { font-size: 1.5rem; margin: 0 0 0.3rem; }
+h2 { font-size: 1rem; margin: 0 0 1rem; }
+
+/* ============================================================
+   App shell — sidebar + content
+   ============================================================ */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 232px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1.25rem 1rem;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  overflow-y: auto;
+}
+
+.sidebar .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+  padding: 0.25rem 0.5rem;
+}
+
+.sidebar .brand svg { width: 20px; height: 20px; color: var(--accent); }
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.sidebar nav a svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+.sidebar nav a:hover {
+  background: var(--page);
+  color: var(--text-primary);
+}
+
+.sidebar nav a.active {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding: 0 0.5rem;
+}
+
+.content {
+  margin-left: 232px;
+  flex: 1;
+  min-width: 0;
+  padding: 2rem 2.25rem 3.5rem;
+  max-width: 1180px;
+}
+
+@media (max-width: 860px) {
+  .app-shell { flex-direction: column; }
+  .sidebar {
+    position: static;
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 1.25rem;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1rem;
+    overflow: visible;
+  }
+  .sidebar nav { flex-direction: row; }
+  .sidebar-footer { display: none; }
+  .content { margin-left: 0; padding: 1.25rem; }
+}
+
+/* ============================================================
+   Page furniture
+   ============================================================ */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.range-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 1.35rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.panel > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ============================================================
+   Filters toolbar
+   ============================================================ */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: flex-end;
+}
+
+.filters .field {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  gap: 0.3rem;
+}
+
+.filters input, .filters select {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  font-size: 0.87rem;
+  font-family: inherit;
+}
+
+.filters input:focus, .filters select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.filters-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.filters-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   Buttons
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid transparent;
+  padding: 0.48rem 0.95rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.87rem;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.12s ease;
+}
+
+.btn:hover { filter: brightness(1.08); }
+
+.btn.secondary {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.btn svg { width: 15px; height: 15px; }
+
+/* ============================================================
+   Stat tiles
+   ============================================================ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1.1rem 1.25rem;
+}
+
+.stat-tile.alert {
+  border-color: color-mix(in srgb, var(--status-critical) 45%, var(--border));
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 1.9rem;
+  font-weight: 650;
+  color: var(--text-primary);
+  margin-top: 0.3rem;
+  line-height: 1.15;
+  font-variant-numeric: proportional-nums;
+}
+
+.stat-delta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+}
+
+.stat-delta svg { width: 13px; height: 13px; }
+.stat-delta.good { color: var(--status-good-text); }
+.stat-delta.bad { color: var(--status-critical-text); }
+
+/* ============================================================
+   Bar chart (verdict / rejection-reason breakdowns)
+   ============================================================ */
+.bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 128px 1fr 56px;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.bar-row-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.bar-swatch.cat-1 { background: var(--cat-1); }
+.bar-swatch.cat-2 { background: var(--cat-2); }
+.bar-swatch.cat-3 { background: var(--cat-3); }
+.bar-swatch.cat-4 { background: var(--cat-4); }
+.bar-swatch.cat-5 { background: var(--cat-5); }
+.bar-swatch.cat-6 { background: var(--cat-6); }
+.bar-swatch.cat-7 { background: var(--cat-7); }
+.bar-swatch.cat-8 { background: var(--cat-8); }
+
+.bar-row-value {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Bar/meter fills are SVG with width/viewBox attributes, not inline CSS
+   `style="width:…"` — the strict CSP on /ui (style-src 'self', no
+   'unsafe-inline') blocks inline style attributes, but SVG geometry
+   attributes (width, x, viewBox) aren't governed by style-src at all. */
+.bar-track-svg, .meter-track-svg {
+  display: block;
+  width: 100%;
+}
+
+.bar-track-svg { height: 22px; }
+.meter-track-svg { height: 10px; }
+
+.bar-track-bg, .meter-track-bg { fill: var(--gridline); }
+
+.bar-fill-svg.status-good, .meter-fill-svg.status-good { fill: var(--status-good); }
+.bar-fill-svg.status-warning, .meter-fill-svg.status-warning { fill: var(--status-warning); }
+.bar-fill-svg.status-serious, .meter-fill-svg.status-serious { fill: var(--status-serious); }
+.bar-fill-svg.status-critical, .meter-fill-svg.status-critical { fill: var(--status-critical); }
+
+.bar-fill-svg.cat-1 { fill: var(--cat-1); }
+.bar-fill-svg.cat-2 { fill: var(--cat-2); }
+.bar-fill-svg.cat-3 { fill: var(--cat-3); }
+.bar-fill-svg.cat-4 { fill: var(--cat-4); }
+.bar-fill-svg.cat-5 { fill: var(--cat-5); }
+.bar-fill-svg.cat-6 { fill: var(--cat-6); }
+.bar-fill-svg.cat-7 { fill: var(--cat-7); }
+.bar-fill-svg.cat-8 { fill: var(--cat-8); }
+
+/* ============================================================
+   Meter (confidence)
+   ============================================================ */
+.meter-item + .meter-item { margin-top: 1rem; }
+
+.meter-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.meter-pct {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   Tables
+   ============================================================ */
+.table-scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  z-index: 1;
+}
+
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+tbody tr:last-child td { border-bottom: none; }
+
+/* The row you're already looking at, inside a list of its siblings (capture-session
+   attempts). Left rule + tint so it's findable without relying on colour alone. */
+tbody tr.row-current td {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  font-weight: 600;
+}
+tbody tr.row-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+.table-scroll table { border: none; }
+
+a.row-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+a.row-link:hover { color: var(--accent); }
+
+/* ============================================================
+   Badges (status — icon + label, color never alone)
+   ============================================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem 0.22rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.badge svg { width: 12px; height: 12px; }
+
+.badge.status-good {
+  background: color-mix(in srgb, var(--status-good) 15%, var(--surface));
+  color: var(--status-good-text);
+}
+
+.badge.status-warning {
+  background: color-mix(in srgb, var(--status-warning) 22%, var(--surface));
+  color: var(--status-warning-text);
+}
+
+.badge.status-serious {
+  background: color-mix(in srgb, var(--status-serious) 18%, var(--surface));
+  color: var(--status-serious-text);
+}
+
+.badge.status-critical {
+  background: color-mix(in srgb, var(--status-critical) 15%, var(--surface));
+  color: var(--status-critical-text);
+}
+
+/* ============================================================
+   Capture-session attempts — one card per photo taken for a meter
+   ============================================================ */
+.attempt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.attempt-card {
+  margin: 0;
+  border: 1px solid var(--gridline);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* The attempt you're currently viewing. Ringed rather than merely tinted so it
+   stays identifiable without relying on colour alone. */
+.attempt-card.attempt-current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.attempt-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--baseline) 15%, var(--surface));
+}
+
+.attempt-card figcaption {
+  padding: 0.7rem 0.8rem 0.85rem;
+  font-size: 0.8rem;
+}
+
+.attempt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.attempt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.15rem 0;
+}
+
+.attempt-row .k { color: var(--text-muted); }
+.attempt-row .v { text-align: right; word-break: break-all; }
+
+/* Confidence meters sit tighter inside a card than they do on the main panel. */
+.attempt-conf {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--gridline);
+}
+
+.attempt-conf .meter-item { margin-bottom: 0.4rem; }
+
+.subhead {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+/* Informational, not a judgement — capture outcomes (RETAKEN / ABANDONED) are
+   expected behaviour, so they read as muted metadata rather than a status alarm. */
+.badge.status-neutral {
+  background: color-mix(in srgb, var(--baseline) 25%, var(--surface));
+  color: var(--text-muted);
+}
+
+/* Wraps a list of badges (e.g. multi-select rejection reasons) onto multiple lines. */
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* ============================================================
+   Pagination
+   ============================================================ */
+.pagination {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.25rem;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.pagination a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-primary);
+  text-decoration: none;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.pagination a:hover { border-color: var(--accent); color: var(--accent); }
+
+.pagination a.disabled {
+  color: var(--text-muted);
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* ============================================================
+   Detail page
+   ============================================================ */
+.detail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.detail-heading h1 { margin: 0; font-size: 1.3rem; }
+.detail-badges { display: flex; gap: 0.4rem; }
+
+.compare-table .row-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compare-table .final-value {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.images {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.images figure { margin: 0; }
+
+.images a {
+  display: block;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  line-height: 0;
+}
+
+.images img {
+  max-width: 100%;
+  display: block;
+  transition: transform 0.15s ease;
+}
+
+.images a:hover img { transform: scale(1.015); }
+
+.images figcaption {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.1rem 1.75rem;
+  margin: 0;
+}
+
+.detail-grid > div { min-width: 0; }
+
+.detail-grid .k {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.detail-grid .v {
+  margin: 0.2rem 0 0;
+  font-size: 0.92rem;
+  word-break: break-word;
+  color: var(--text-primary);
+}
+
+.detail-grid h3 {
+  grid-column: 1 / -1;
+  margin: 0.25rem 0 -0.35rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.detail-grid h3:first-child {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+/* ============================================================
+   Callouts (inline notices)
+   ============================================================ */
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+}
+
+.callout:last-child { margin-bottom: 0; }
+.callout svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 0.1rem; }
+
+.callout-warning {
+  background: color-mix(in srgb, var(--status-warning) 14%, var(--surface));
+  color: var(--status-warning-text);
+}
+
+.callout-serious {
+  background: color-mix(in srgb, var(--status-serious) 12%, var(--surface));
+  color: var(--status-serious-text);
+}
+
+.callout-critical {
+  background: color-mix(in srgb, var(--status-critical) 12%, var(--surface));
+  color: var(--status-critical-text);
+}
+
+/* ============================================================
+   Toast (pure CSS, no JS — auto-fades via animation)
+   ============================================================ */
+.toast {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 380px;
+  padding: 0.8rem 1.1rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  font-size: 0.87rem;
+  background: color-mix(in srgb, var(--status-critical) 12%, var(--surface-raised));
+  color: var(--status-critical-text);
+  border: 1px solid color-mix(in srgb, var(--status-critical) 30%, var(--border));
+  animation: toast-lifecycle 8s ease forwards;
+}
+
+.toast svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+@keyframes toast-lifecycle {
+  0% { opacity: 0; transform: translateY(-8px); }
+  8% { opacity: 1; transform: translateY(0); }
+  88% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-8px); visibility: hidden; }
+}
+
+/* ============================================================
+   Misc utility
+   ============================================================ */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.small { font-size: 0.8rem; }
+.muted { color: var(--text-muted); }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-muted);
+  padding: 2.5rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.empty-state svg { width: 32px; height: 32px; opacity: 0.6; }

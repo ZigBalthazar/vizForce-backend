@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{#if title}}{{title}} · {{/if}}VizForce</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">{{{icon "activity"}}} VizForce</div>
+      <nav>
+        <a href="/ui/dashboard" class="{{#if activeDashboard}}active{{/if}}">{{{icon "grid"}}} Dashboard</a>
+        <a href="/ui/reads" class="{{#if activeReads}}active{{/if}}">{{{icon "list"}}} Reads</a>
+      </nav>
+      <div class="sidebar-footer">Meter OCR review · POC build</div>
+    </aside>
+    {{> partials/toast}}
+    <div class="content">

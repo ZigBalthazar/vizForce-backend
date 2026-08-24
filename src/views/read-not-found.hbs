@@ -1,0 +1,14 @@
+{{> partials/header title="Not found" activeReads=true}}
+<p><a href="/ui/reads">{{{icon "chevron-left"}}} Back to reads</a></p>
+<div class="panel">
+  <div class="empty-state">
+    {{#if error}}
+    {{{icon "alert-circle"}}}
+    Something went wrong loading read <code class="mono">{{id}}</code>. Try again in a moment.
+    {{else}}
+    {{{icon "inbox"}}}
+    No read found for id <code class="mono">{{id}}</code>.
+    {{/if}}
+  </div>
+</div>
+{{> partials/footer}}

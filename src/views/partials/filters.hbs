@@ -1,0 +1,56 @@
+<form class="filters" method="get" action="{{action}}">
+  <div class="field">
+    <label for="from">From</label>
+    <input type="date" id="from" name="from" value="{{filters.fromInput}}" />
+  </div>
+  <div class="field">
+    <label for="to">To</label>
+    <input type="date" id="to" name="to" value="{{filters.toInput}}" />
+  </div>
+  <div class="field">
+    <label for="date_field">Date field</label>
+    <select id="date_field" name="date_field">
+      <option value="captured_at" {{#if (eq filters.date_field "captured_at")}}selected{{/if}}>captured_at</option>
+      <option value="sync_at" {{#if (eq filters.date_field "sync_at")}}selected{{/if}}>sync_at</option>
+      <option value="ingested_at" {{#if (eq filters.date_field "ingested_at")}}selected{{/if}}>ingested_at</option>
+    </select>
+  </div>
+  {{#if showVerdict}}
+  <div class="field">
+    <label for="verdict">Verdict</label>
+    <select id="verdict" name="verdict">
+      <option value="" {{#if (eq filters.verdict "")}}selected{{/if}}>All verdicts</option>
+      <option value="ACCEPTED" {{#if (eq filters.verdict "ACCEPTED")}}selected{{/if}}>ACCEPTED</option>
+      <option value="REVIEW" {{#if (eq filters.verdict "REVIEW")}}selected{{/if}}>REVIEW</option>
+      <option value="REJECTED" {{#if (eq filters.verdict "REJECTED")}}selected{{/if}}>REJECTED</option>
+    </select>
+  </div>
+  {{/if}}
+  <div class="field">
+    <label for="capture_status">Capture</label>
+    <select id="capture_status" name="capture_status">
+      <option value="FINAL" {{#if (eq filters.capture_status "FINAL")}}selected{{/if}}>Submitted reads</option>
+      <option value="RETAKEN" {{#if (eq filters.capture_status "RETAKEN")}}selected{{/if}}>Retaken photos</option>
+      <option value="ABANDONED" {{#if (eq filters.capture_status "ABANDONED")}}selected{{/if}}>Abandoned photos</option>
+      <option value="all" {{#if (eq filters.capture_status "all")}}selected{{/if}}>All captured photos</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="account_id">Account</label>
+    <input type="text" id="account_id" name="account_id" value="{{filters.account_id}}" placeholder="any" />
+  </div>
+  <div class="field">
+    <label for="device_id">Device</label>
+    <input type="text" id="device_id" name="device_id" value="{{filters.device_id}}" placeholder="any" />
+  </div>
+  <div class="field">
+    <label for="technician_id">Technician</label>
+    <input type="text" id="technician_id" name="technician_id" value="{{filters.technician_id}}" placeholder="any" />
+  </div>
+  <div class="field filters-actions">
+    <button class="btn" type="submit">Apply</button>
+    <a class="btn ghost" href="{{action}}">Clear</a>
+    <a class="btn secondary" href="{{exportHref}}">Export CSV</a>
+  </div>
+</form>
+<p class="filters-hint">Defaults to the last 30 days when From/To are left blank, and to the reads technicians actually submitted — switch <em>Capture</em> to see the photos they retook or left behind.</p>

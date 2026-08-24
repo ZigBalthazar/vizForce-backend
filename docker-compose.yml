@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: vizforce
+      POSTGRES_PASSWORD: vizforce
+      POSTGRES_DB: vizforce
+    ports:
+      # Host port only — the app talks to this container over the internal
+      # compose network as db:5432 regardless of what's published here.
+      # 5432 changed to 15432 because another local container was already
+      # using it; bump this back (or drop the mapping) if that's not the case
+      # on your machine.
+      - "15432:5432"
+    volumes:
+      - vizforce_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vizforce"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    # Pulled from Docker Hub in prod (see deploy/build-and-push.sh) —
+    # `build: .` above only matters for local `docker compose up --build`.
+    # IMAGE_TAG comes from the shell environment or this directory's .env.
+    image: zigbalthazar/vizforce:${IMAGE_TAG:-latest}
+    env_file:
+      - .env
+    environment:
+      # Inside the compose network the DB is reachable by service name, not
+      # localhost — overrides whatever DB_HOST is set to in .env.
+      DB_HOST: db
+      STORAGE_ROOT: /app/storage
+    ports:
+      - "4000:4000"
+    volumes:
+      - vizforce_storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  vizforce_pg:
+  vizforce_storage:

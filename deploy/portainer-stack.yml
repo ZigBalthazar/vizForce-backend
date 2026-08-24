@@ -1,0 +1,123 @@
+# Paste this whole file into Portainer: Stacks -> Add stack -> Web editor.
+#
+# Before deploying, open the "Environment variables" section on that same
+# page and set:
+#   - DB_PASSWORD           (no safe default — app refuses to start without one)
+#   - DOMAIN                 the domain this app should answer on, e.g. vizforce.example.com
+#   - LETSENCRYPT_EMAIL      for cert renewal/expiry notices
+# DOMAIN needs a DNS A record pointed at this host's public IP, and ports
+# 80/443 reachable from the internet, *before* you deploy — Let's Encrypt
+# (via nginx-proxy + acme-companion below) validates ownership by reaching
+# the domain itself on port 80. Everything else has a working default;
+# override any of them the same way if you need to.
+#
+# To ship a new version later: build + `docker push zigbalthazar/vizforce:<tag>`
+# from your laptop (deploy/build-and-push.sh), then set IMAGE_TAG to that tag
+# here and click "Update the stack" (tick "Re-pull image" so Portainer
+# doesn't reuse whatever it already has cached for that tag).
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-vizforce}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in this stack's environment variables}
+      POSTGRES_DB: ${DB_NAME:-vizforce}
+    volumes:
+      - vizforce_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-vizforce}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Not published to the host on purpose — only the app needs to reach
+    # Postgres, over the stack's internal network as db:5432. Add a
+    # `ports:` mapping here only if you need an external DB client for
+    # one-off debugging, and remove it again afterward.
+
+  app:
+    image: zigbalthazar/vizforce:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-vizforce}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in this stack's environment variables}
+      DB_NAME: ${DB_NAME:-vizforce}
+      # Schema is derived straight from the entities on every boot (TypeORM
+      # synchronize) — no migrations to run. See DatabaseModule.
+      DB_SYNCHRONIZE: "true"
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_ROOT: /app/storage
+      FIXED_ACCOUNT_ID: ${FIXED_ACCOUNT_ID:-POC-ACCOUNT}
+      SYNC_MAX_BATCH: ${SYNC_MAX_BATCH:-50}
+      SYNC_MAX_ZIP_UNCOMPRESSED_BYTES: ${SYNC_MAX_ZIP_UNCOMPRESSED_BYTES:-524288000}
+      READ_COLLATION_SEPARATOR: ${READ_COLLATION_SEPARATOR:-.}
+      RATE_LIMIT_TTL_SECONDS: ${RATE_LIMIT_TTL_SECONDS:-60}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
+      # Auth is disabled for the POC — this only matters once @UseGuards(AdminGuard)
+      # is re-added to the dashboard/export routes. AdminGuard refuses to
+      # authenticate at all if this is left unset or at this dev default.
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-dev-admin-key}
+      # Read by nginx-proxy / acme-companion below, not by the app itself.
+      VIRTUAL_HOST: ${DOMAIN:?set DOMAIN in this stack's environment variables}
+      VIRTUAL_PORT: "4000"
+      LETSENCRYPT_HOST: ${DOMAIN:?set DOMAIN in this stack's environment variables}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:?set LETSENCRYPT_EMAIL in this stack's environment variables}
+    ports:
+      # Kept published for direct debugging (curl :4000 straight past nginx).
+      # Drop this mapping, or firewall 4000 at the host, once you want the
+      # domain/TLS in front to be the *only* way in.
+      - "${APP_PORT:-4000}:4000"
+    volumes:
+      - vizforce_storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Watches the Docker socket for containers carrying VIRTUAL_HOST (above)
+  # and (re)generates its nginx config automatically — no manual nginx.conf.
+  nginx-proxy:
+    image: nginxproxy/nginx-proxy:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/tmp/docker.sock:ro
+      - nginx_certs:/etc/nginx/certs
+      - nginx_vhost:/etc/nginx/vhost.d
+      - nginx_html:/usr/share/nginx/html
+
+  # Companion to nginx-proxy: requests + auto-renews the Let's Encrypt cert
+  # for whatever LETSENCRYPT_HOST it sees (the app, above).
+  acme-companion:
+    image: nginxproxy/acme-companion:latest
+    restart: unless-stopped
+    environment:
+      DEFAULT_EMAIL: ${LETSENCRYPT_EMAIL:?set LETSENCRYPT_EMAIL in this stack's environment variables}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - nginx_certs:/etc/nginx/certs
+      - nginx_vhost:/etc/nginx/vhost.d
+      - nginx_html:/usr/share/nginx/html
+      - acme_state:/etc/acme.sh
+    depends_on:
+      - nginx-proxy
+
+volumes:
+  vizforce_pg:
+  vizforce_storage:
+  nginx_certs:
+  nginx_vhost:
+  nginx_html:
+  acme_state:
